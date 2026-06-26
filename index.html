@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PerlerForge - 拼豆图案生成器</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&amp;family=Noto+Sans+SC:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+:root{--bg:#1a1a2e;--surface:#16213e;--surface2:#0f3460;--accent:#e94560;--accent2:#f5c518;--accent3:#0fdd8e;--text:#eaeaea;--text2:#a0a0b8;--border:#2a2a4a;--radius:16px;--shadow:0 8px 32px rgba(0,0,0,0.4)}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Noto Sans SC',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;top:-50%;left:-50%;width:200%;height:200%;background:radial-gradient(circle at 20% 30%,rgba(233,69,96,0.08) 0%,transparent 50%),radial-gradient(circle at 80% 70%,rgba(15,221,142,0.06) 0%,transparent 50%),radial-gradient(circle at 50% 50%,rgba(245,197,24,0.04) 0%,transparent 60%);pointer-events:none;z-index:0}
+body::after{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='160'%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' font-family='Noto Sans SC,sans-serif' font-size='28' font-weight='700' fill='rgba(255,255,255,0.04)' transform='rotate(-25,100,80)'%3E朸芷%3C/text%3E%3C/svg%3E");background-size:200px 160px;pointer-events:none;z-index:0}
+.app{position:relative;z-index:1;max-width:1400px;margin:0 auto;padding:20px;min-height:100vh;display:flex;flex-direction:column}
+.header{text-align:center;padding:24px 0 12px}
+.logo{display:inline-flex;align-items:center;gap:12px;font-family:'Baloo 2',cursive;font-size:2.4rem;font-weight:800;background:linear-gradient(135deg,var(--accent),var(--accent2),var(--accent3));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.logo-icon{font-size:2.8rem;-webkit-text-fill-color:initial;animation:bounce 2s ease-in-out infinite}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.subtitle{color:var(--text2);font-size:0.95rem;margin-top:4px}
+.main-content{display:grid;grid-template-columns:380px 1fr;gap:24px;flex:1;margin-top:16px}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:24px;display:flex;flex-direction:column;gap:20px;box-shadow:var(--shadow);height:fit-content;position:sticky;top:20px}
+.panel-section{display:flex;flex-direction:column;gap:8px}
+.panel-section label{font-size:0.85rem;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:0.05em}
+.upload-zone{border:2px dashed var(--border);border-radius:var(--radius);padding:32px 20px;text-align:center;cursor:pointer;transition:all 0.3s ease;background:var(--surface2)}
+.upload-zone:hover{border-color:var(--accent);background:rgba(233,69,96,0.05)}
+.upload-zone.drag-over{border-color:var(--accent3);background:rgba(15,221,142,0.08)}
+.upload-zone.has-image{border-style:solid;border-color:var(--accent3);padding:12px}
+.upload-icon{font-size:3rem;margin-bottom:8px;display:block}
+.upload-text{font-size:0.95rem;color:var(--text2)}
+.upload-text strong{color:var(--accent)}
+.upload-preview{max-width:100%;max-height:180px;border-radius:8px;object-fit:contain}
+select,input[type=range]{width:100%;padding:10px 14px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-size:0.9rem;font-family:inherit;cursor:pointer;transition:border-color 0.2s}
+select:focus,input[type=range]:focus{outline:none;border-color:var(--accent)}
+select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M6 8L1 3h10z' fill='%23a0a0b8'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:36px}
+.range-wrapper{display:flex;align-items:center;gap:12px}
+input[type=range]{flex:1;padding:0;height:6px;-webkit-appearance:none;appearance:none;background:var(--border);border-radius:3px;border:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:var(--accent);cursor:pointer;border:3px solid var(--bg);box-shadow:0 2px 8px rgba(233,69,96,0.4);transition:transform 0.15s}
+input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.15)}
+.range-value{font-weight:700;font-size:0.9rem;color:var(--accent2);min-width:50px;text-align:right}
+.spec-info{display:flex;gap:8px;flex-wrap:wrap}
+.spec-tag{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:6px 12px;font-size:0.8rem;color:var(--text2)}
+.spec-tag span{color:var(--accent3);font-weight:600}
+.btn{padding:12px 24px;border-radius:12px;border:none;font-size:0.95rem;font-weight:600;font-family:inherit;cursor:pointer;transition:all 0.2s ease;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn-primary{background:linear-gradient(135deg,var(--accent),#c0392b);color:#fff;box-shadow:0 4px 16px rgba(233,69,96,0.3)}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 6px 24px rgba(233,69,96,0.45)}
+.btn-primary:active{transform:translateY(0)}
+.btn-primary:disabled{opacity:0.4;cursor:not-allowed;transform:none}
+.btn-secondary{background:var(--surface2);color:var(--text);border:1px solid var(--border)}
+.btn-secondary:hover{border-color:var(--accent2);color:var(--accent2)}
+.btn-export{background:var(--accent3);color:var(--bg);font-weight:700}
+.btn-export:hover{background:#0ce698;transform:translateY(-2px)}
+.btn-export:disabled{opacity:0.4;cursor:not-allowed;transform:none}
+.btn-row{display:flex;gap:10px}
+.btn-row .btn{flex:1}
+.preview-area{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:24px;display:flex;flex-direction:column;align-items:center;gap:20px;box-shadow:var(--shadow);min-height:500px}
+.preview-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--text2);gap:16px}
+.preview-empty-icon{font-size:5rem;opacity:0.3;animation:float 3s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+.canvas-container{display:flex;flex-direction:column;align-items:center;gap:12px}
+.canvas-wrapper{position:relative;border-radius:8px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,0.5);background:#fff}
+canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges}
+.grid-overlay{position:absolute;inset:0;pointer-events:none;background-image:repeating-linear-gradient(0deg,rgba(0,0,0,0.15) 0px,rgba(0,0,0,0.15) 1px,transparent 1px,transparent var(--cell-size)),repeating-linear-gradient(90deg,rgba(0,0,0,0.15) 0px,rgba(0,0,0,0.15) 1px,transparent 1px,transparent var(--cell-size));opacity:0;transition:opacity 0.3s}
+.grid-overlay.visible{opacity:1}
+.color-palette{width:100%;max-width:600px}
+.palette-title{font-size:0.85rem;font-weight:600;color:var(--text2);margin-bottom:10px;text-transform:uppercase;letter-spacing:0.05em}
+.palette-grid{display:flex;flex-wrap:wrap;gap:6px}
+.palette-swatch{width:28px;height:28px;border-radius:6px;border:2px solid var(--border);cursor:pointer;transition:all 0.15s;position:relative}
+.palette-swatch:hover{transform:scale(1.2);z-index:2;border-color:var(--accent2);box-shadow:0 4px 12px rgba(0,0,0,0.4)}
+.palette-swatch .tooltip{display:none;position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);background:var(--bg);color:var(--text);padding:4px 10px;border-radius:6px;font-size:0.7rem;white-space:nowrap;border:1px solid var(--border);pointer-events:none}
+.palette-swatch:hover .tooltip{display:block}
+.stats-bar{display:flex;gap:16px;flex-wrap:wrap}
+.stat{background:var(--surface2);border-radius:10px;padding:8px 16px;display:flex;align-items:center;gap:8px;font-size:0.85rem}
+.stat-icon{font-size:1.1rem}
+.stat-value{font-weight:700;color:var(--accent2)}
+.toggle-row{display:flex;align-items:center;gap:10px}
+.toggle-switch{position:relative;width:44px;height:24px}
+.toggle-switch input{opacity:0;width:0;height:0}
+.toggle-slider{position:absolute;inset:0;background:var(--border);border-radius:24px;cursor:pointer;transition:0.3s}
+.toggle-slider::before{content:'';position:absolute;width:18px;height:18px;left:3px;bottom:3px;background:#fff;border-radius:50%;transition:0.3s}
+.toggle-switch input:checked+.toggle-slider{background:var(--accent3)}
+.toggle-switch input:checked+.toggle-slider::before{transform:translateX(20px)}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.7);display:flex;align-items:center;justify-content:center;z-index:100;opacity:0;pointer-events:none;transition:opacity 0.3s}
+.modal-overlay.active{opacity:1;pointer-events:all}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:32px;max-width:500px;width:90%;box-shadow:0 16px 64px rgba(0,0,0,0.6);display:flex;flex-direction:column;gap:16px}
+.modal h3{font-family:'Baloo 2',cursive;font-size:1.4rem;color:var(--accent2)}
+.modal .preview-dl{width:100%;border-radius:8px;image-rendering:pixelated;image-rendering:crisp-edges;border:2px solid var(--border)}
+@media(max-width:900px){.main-content{grid-template-columns:1fr}.panel{position:static;order:2}.preview-area{order:1}}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="header"><div class="logo"><span class="logo-icon">🔮</span>PerlerForge</div><p class="subtitle">上传图片 → 选择规格 → 生成拼豆参考图</p></header>
+<div class="main-content">
+<aside class="panel">
+<div class="panel-section"><label>📸 上传图片</label><div class="upload-zone" id="uploadZone"><span class="upload-icon">🖼️</span><p class="upload-text">拖拽图片到此处<br>或 <strong>点击选择文件</strong></p><input type="file" accept="image/*" id="fileInput" hidden></div></div>
+<div class="panel-section"><label>📐 拼豆板规格</label><select id="boardSpec"><option value="custom">自定义尺寸</option><option value="29x29">标准小板 29×29（入门）</option><option value="50x50" selected>大方板 50×50（最常用）</option><option value="58x58">超大板 58×58</option><option value="mini-20x20">迷你板 20×20（钥匙扣）</option><option value="hex-30x30">六边形板 ~30×30</option></select><div class="spec-info" id="specInfo"><div class="spec-tag">格子: <span id="specCols">50</span>×<span id="specRows">50</span></div><div class="spec-tag">豆径: <span id="specBeadSize">5mm</span></div><div class="spec-tag">需板: <span id="specBoards">1</span>块</div></div></div>
+<div class="panel-section"><label>🎯 精细程度</label><div class="range-wrapper"><span style="font-size:0.8rem">粗</span><input type="range" id="resolution" min="8" max="100" value="50" step="1"><span style="font-size:0.8rem">精</span></div><div class="range-value" style="text-align:center" id="resValue">50 格（宽）</div></div>
+<div class="panel-section"><div class="toggle-row"><label class="toggle-switch"><input type="checkbox" id="showGrid" checked><span class="toggle-slider"></span></label><span style="font-size:0.9rem">显示格子线</span></div></div>
+<div class="btn-row"><button class="btn btn-primary" id="generateBtn" disabled>✨ 生成拼豆图</button></div>
+<div class="btn-row"><button class="btn btn-secondary" id="resetBtn">🔄 重新开始</button><button class="btn btn-export" id="exportBtn" disabled>💾 导出图片</button></div>
+</aside>
+<main class="preview-area" id="previewArea">
+<div class="preview-empty" id="previewEmpty"><span class="preview-empty-icon">🧩</span><p>上传一张图片开始制作拼豆图案</p><p style="font-size:0.8rem;color:var(--text2)">支持 JPG / PNG / WebP 等常见格式</p></div>
+<div class="canvas-container" id="canvasContainer" style="display:none">
+<div class="stats-bar" id="statsBar"></div>
+<div class="canvas-wrapper" id="canvasWrapper"><canvas id="mainCanvas"></canvas><div class="grid-overlay visible" id="gridOverlay"></div></div>
+<div class="color-palette" id="colorPalette" style="display:none"><p class="palette-title">🎨 所需拼豆颜色（悬停查看，点击高亮）</p><div class="palette-grid" id="paletteGrid"></div></div>
+</div>
+</main>
+</div>
+</div>
+<div class="modal-overlay" id="exportModal"><div class="modal"><h3>📥 导出拼豆参考图</h3><canvas id="exportCanvas" class="preview-dl"></canvas><div class="btn-row"><button class="btn btn-export" id="downloadBtn">💾 下载 PNG</button><button class="btn btn-secondary" id="closeModal">关闭</button></div></div></div>
+<script>
+// ── State ──
+let originalImage = null;
+let beadResult = null;
+let highlightHex = null;
+
+// ── DOM refs ──
+const $ = (id) => document.getElementById(id);
+const uploadZone = $('uploadZone');
+const fileInput = $('fileInput');
+const boardSpec = $('boardSpec');
+const resolution = $('resolution');
+const resValue = $('resValue');
+const showGrid = $('showGrid');
+const generateBtn = $('generateBtn');
+const resetBtn = $('resetBtn');
+const exportBtn = $('exportBtn');
+const previewEmpty = $('previewEmpty');
+const canvasContainer = $('canvasContainer');
+const canvasWrapper = $('canvasWrapper');
+const mainCanvas = $('mainCanvas');
+const gridOverlay = $('gridOverlay');
+const statsBar = $('statsBar');
+const colorPalette = $('colorPalette');
+const paletteGrid = $('paletteGrid');
+const specCols = $('specCols');
+const specRows = $('specRows');
+const specBeadSize = $('specBeadSize');
+const specBoards = $('specBoards');
+const exportModal = $('exportModal');
+const exportCanvas = $('exportCanvas');
+const ctx = mainCanvas.getContext('2d');
+
+// ── Board specs ──
+const boardSpecs = {
+  'custom': { cols: 0, rows: 0, beadSize: '5mm', label: '自定义' },
+  '29x29': { cols: 29, rows: 29, beadSize: '5mm', label: '标准小板 29x29' },
+  '50x50': { cols: 50, rows: 50, beadSize: '5mm', label: '大方板 50x50' },
+  '58x58': { cols: 58, rows: 58, beadSize: '5mm', label: '超大板 58x58' },
+  'mini-20x20': { cols: 20, rows: 20, beadSize: '2.6mm', label: '迷你板 20x20' },
+  'hex-30x30': { cols: 30, rows: 30, beadSize: '5mm', label: '六边形板 ~30x30' },
+};
+
+// ── Perler bead color palette (Hama/Perler common colors) ──
+const perlerColors = [
+  { name: '白色', hex: '#FFFFFF', code: '01' },
+  { name: '奶油白', hex: '#FFFDD0', code: '02' },
+  { name: '浅灰', hex: '#C0C0C0', code: '17' },
+  { name: '灰色', hex: '#808080', code: '18' },
+  { name: '深灰', hex: '#404040', code: '19' },
+  { name: '黑色', hex: '#1A1A1A', code: '20' },
+  { name: '红色', hex: '#E02020', code: '05' },
+  { name: '深红', hex: '#8B0000', code: '60' },
+  { name: '粉色', hex: '#FF69B4', code: '06' },
+  { name: '浅粉', hex: '#FFB6C1', code: '07' },
+  { name: '玫红', hex: '#FF1493', code: '83' },
+  { name: '橙色', hex: '#FF8C00', code: '04' },
+  { name: '黄色', hex: '#FFD700', code: '03' },
+  { name: '浅黄', hex: '#FFFACD', code: '44' },
+  { name: '金色', hex: '#DAA520', code: '10' },
+  { name: '棕色', hex: '#8B4513', code: '08' },
+  { name: '浅棕', hex: '#D2B48C', code: '09' },
+  { name: '绿色', hex: '#228B22', code: '11' },
+  { name: '浅绿', hex: '#90EE90', code: '12' },
+  { name: '深绿', hex: '#006400', code: '13' },
+  { name: '荧光绿', hex: '#39FF14', code: '80' },
+  { name: '青色', hex: '#00CED1', code: '21' },
+  { name: '蓝色', hex: '#4169E1', code: '14' },
+  { name: '浅蓝', hex: '#87CEEB', code: '15' },
+  { name: '深蓝', hex: '#000080', code: '16' },
+  { name: '紫色', hex: '#8B00FF', code: '22' },
+  { name: '浅紫', hex: '#DDA0DD', code: '23' },
+  { name: '品红', hex: '#FF00FF', code: '24' },
+  { name: '肤色', hex: '#FFDAB9', code: '25' },
+  { name: '透明', hex: '#F0F0F0', code: '26' },
+];
+
+// Convert to RGB for color matching
+const perlerRgb = perlerColors.map(c => {
+  const r = parseInt(c.hex.slice(1,3), 16);
+  const g = parseInt(c.hex.slice(3,5), 16);
+  const b = parseInt(c.hex.slice(5,7), 16);
+  return { ...c, rgb: [r, g, b] };
+});
+
+function colorDist(c1, c2) {
+  const dr = c1[0] - c2[0];
+  const dg = c1[1] - c2[1];
+  const db = c1[2] - c2[2];
+  return 2*dr*dr + 4*dg*dg + 3*db*db;
+}
+
+function nearestPerler(r, g, b) {
+  let best = perlerRgb[0], bestD = Infinity;
+  for (const pc of perlerRgb) {
+    const d = colorDist([r,g,b], pc.rgb);
+    if (d < bestD) { bestD = d; best = pc; }
+  }
+  return best;
+}
+
+// ── Upload ──
+uploadZone.addEventListener('click', () => fileInput.click());
+fileInput.addEventListener('change', (e) => {
+  if (e.target.files[0]) loadImage(e.target.files[0]);
+});
+uploadZone.addEventListener('dragover', (e) => { e.preventDefault(); uploadZone.classList.add('drag-over'); });
+uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('drag-over'));
+uploadZone.addEventListener('drop', (e) => {
+  e.preventDefault();
+  uploadZone.classList.remove('drag-over');
+  if (e.dataTransfer.files[0] && e.dataTransfer.files[0].type.startsWith('image/'))
+    loadImage(e.dataTransfer.files[0]);
+});
+
+function loadImage(file) {
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const img = new Image();
+    img.onload = () => {
+      originalImage = img;
+      uploadZone.classList.add('has-image');
+      uploadZone.innerHTML = '<img src="' + e.target.result + '" class="upload-preview" alt="preview">';
+      generateBtn.disabled = false;
+      generateBeadPattern();
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+// ── Board spec change ──
+boardSpec.addEventListener('change', () => {
+  const spec = boardSpecs[boardSpec.value];
+  if (spec.cols > 0) {
+    specCols.textContent = spec.cols;
+    specRows.textContent = spec.rows;
+    specBeadSize.textContent = spec.beadSize;
+    resolution.value = spec.cols;
+    resValue.textContent = spec.cols + ' 格（宽）';
+  }
+  updateBoardCount();
+  if (originalImage) generateBeadPattern();
+});
+
+function updateBoardCount() {
+  if (!beadResult) return;
+  const spec = boardSpecs[boardSpec.value];
+  if (spec.cols > 0) {
+    const bx = Math.ceil(beadResult.cols / spec.cols);
+    const by = Math.ceil(beadResult.rows / spec.rows);
+    specBoards.textContent = bx + '×' + by + ' = ' + (bx*by) + '块';
+  } else {
+    specBoards.textContent = '自定义';
+  }
+}
+
+// ── Resolution ──
+resolution.addEventListener('input', () => {
+  resValue.textContent = resolution.value + ' 格（宽）';
+  if (originalImage) generateBeadPattern();
+});
+
+// ── Grid toggle ──
+showGrid.addEventListener('change', () => {
+  gridOverlay.classList.toggle('visible', showGrid.checked);
+});
+
+// ── Generate ──
+generateBtn.addEventListener('click', () => { if (originalImage) generateBeadPattern(); });
+
+function generateBeadPattern() {
+  if (!originalImage) return;
+  const cols = parseInt(resolution.value);
+  const spec = boardSpecs[boardSpec.value];
+  let rows;
+  if (spec.cols > 0) {
+    rows = Math.round(cols / (spec.cols / spec.rows));
+  } else {
+    rows = Math.round(cols / (originalImage.width / originalImage.height));
+  }
+  rows = Math.max(4, Math.min(rows, 100));
+
+  // Sample image down to bead resolution
+  const off = document.createElement('canvas');
+  off.width = cols; off.height = rows;
+  const offCtx = off.getContext('2d');
+  offCtx.imageSmoothingEnabled = true;
+  offCtx.imageSmoothingQuality = 'high';
+  offCtx.drawImage(originalImage, 0, 0, cols, rows);
+  const imgData = offCtx.getImageData(0, 0, cols, rows).data;
+
+  // Build bead map
+  const beadData = [];
+  const colorCount = {};
+  for (let y = 0; y < rows; y++) {
+    const row = [];
+    for (let x = 0; x < cols; x++) {
+      const i = (y*cols + x)*4;
+      const r = imgData[i], g = imgData[i+1], b = imgData[i+2], a = imgData[i+3];
+      let color;
+      if (a < 64) {
+        color = { name: '透明', hex: 'transparent', code: '--' };
+      } else {
+        color = nearestPerler(r, g, b);
+      }
+      row.push(color);
+      if (color.code !== '--') {
+        colorCount[color.hex] = (colorCount[color.hex] || 0) + 1;
+      }
+    }
+    beadData.push(row);
+  }
+  beadResult = { cols, rows, beadData, colorCount };
+
+  renderBeadCanvas();
+  renderPalette(colorCount);
+  renderStats();
+  updateBoardCount();
+
+  previewEmpty.style.display = 'none';
+  canvasContainer.style.display = 'flex';
+  exportBtn.disabled = false;
+}
+
+function renderBeadCanvas() {
+  const { cols, rows, beadData } = beadResult;
+  const maxW = Math.min(650, canvasWrapper.parentElement.clientWidth - 48);
+  const cellSize = Math.max(4, Math.floor(maxW / cols));
+  const cw = cols * cellSize, ch = rows * cellSize;
+
+  mainCanvas.width = cw;
+  mainCanvas.height = ch;
+  ctx.imageSmoothingEnabled = false;
+
+  for (let y = 0; y < rows; y++) {
+    for (let x = 0; x < cols; x++) {
+      const color = beadData[y][x];
+      const px = x * cellSize, py = y * cellSize;
+
+      if (highlightHex && color.hex !== highlightHex) {
+        // Dim non-highlighted cells
+        ctx.fillStyle = color.hex === 'transparent' ? '#e8e8e8' : color.hex;
+        ctx.globalAlpha = 0.25;
+        ctx.fillRect(px, py, cellSize, cellSize);
+        ctx.globalAlpha = 1;
+        continue;
+      }
+
+      if (color.hex === 'transparent') {
+        ctx.fillStyle = '#f0f0f0';
+        ctx.fillRect(px, py, cellSize, cellSize);
+        ctx.fillStyle = '#e0e0e0';
+        const h = cellSize/2;
+        ctx.fillRect(px, py, h, h);
+        ctx.fillRect(px+h, py+h, h, h);
+      } else {
+        ctx.fillStyle = color.hex;
+        ctx.fillRect(px, py, cellSize, cellSize);
+        if (cellSize >= 8) {
+          const grad = ctx.createRadialGradient(
+            px + cellSize*0.35, py + cellSize*0.35, cellSize*0.05,
+            px + cellSize*0.5, py + cellSize*0.5, cellSize*0.7
+          );
+          grad.addColorStop(0, 'rgba(255,255,255,0.35)');
+          grad.addColorStop(0.5, 'rgba(0,0,0,0.05)');
+          grad.addColorStop(1, 'rgba(0,0,0,0.2)');
+          ctx.fillStyle = grad;
+          ctx.fillRect(px, py, cellSize, cellSize);
+        }
+      }
+    }
+  }
+
+  // Update grid overlay CSS variable
+  gridOverlay.style.setProperty('--cell-size', cellSize + 'px');
+  gridOverlay.classList.toggle('visible', showGrid.checked);
+}
+
+
+
+function renderPalette(colorCount) {
+  const entries = Object.entries(colorCount).sort((a,b) => b[1] - a[1]);
+  paletteGrid.innerHTML = '';
+  entries.forEach(([hex, count]) => {
+    const info = perlerRgb.find(c => c.hex === hex);
+    const swatch = document.createElement('div');
+    swatch.className = 'palette-swatch';
+    swatch.style.background = hex;
+    swatch.innerHTML = '<span class="tooltip">' + (info ? info.name : hex) + ' · ' + count + '颗</span>';
+    swatch.addEventListener('click', function() { highlightColor(hex, swatch); });
+    paletteGrid.appendChild(swatch);
+  });
+  colorPalette.style.display = entries.length > 0 ? 'block' : 'none';
+}
+
+function highlightColor(hex, el) {
+  if (highlightHex === hex) {
+    highlightHex = null;
+    document.querySelectorAll('.palette-swatch').forEach(function(s) { s.style.borderColor = ''; });
+    renderBeadCanvas();
+    return;
+  }
+  highlightHex = hex;
+  document.querySelectorAll('.palette-swatch').forEach(function(s) { s.style.borderColor = ''; });
+  el.style.borderColor = '#fff';
+  renderBeadCanvas();
+}
+
+function renderStats() {
+  const { cols, rows, colorCount } = beadResult;
+  const totalBeads = Object.values(colorCount).reduce(function(a,b) { return a+b; }, 0);
+  const uniqueColors = Object.keys(colorCount).length;
+  statsBar.innerHTML =
+    '<div class="stat"><span class="stat-icon">📐</span>尺寸: <span class="stat-value">' + cols + '×' + rows + '</span></div>' +
+    '<div class="stat"><span class="stat-icon">🔢</span>总豆数: <span class="stat-value">' + totalBeads + '</span></div>' +
+    '<div class="stat"><span class="stat-icon">🎨</span>颜色数: <span class="stat-value">' + uniqueColors + '</span></div>';
+}
+
+// ── Reset ──
+resetBtn.addEventListener('click', function() {
+  originalImage = null;
+  beadResult = null;
+  highlightHex = null;
+  uploadZone.classList.remove('has-image');
+  uploadZone.innerHTML = '<span class="upload-icon">🖼️</span><p class="upload-text">拖拽图片到此处<br>或 <strong>点击选择文件</strong></p><input type="file" accept="image/*" id="fileInput" hidden>';
+  // Rebind fileInput
+  const newInput = uploadZone.querySelector('#fileInput');
+  newInput.addEventListener('change', function(e) {
+    if (e.target.files[0]) loadImage(e.target.files[0]);
+  });
+  generateBtn.disabled = true;
+  exportBtn.disabled = true;
+  previewEmpty.style.display = 'flex';
+  canvasContainer.style.display = 'none';
+  colorPalette.style.display = 'none';
+  ctx.clearRect(0, 0, mainCanvas.width, mainCanvas.height);
+});
+
+// ── Export ──
+exportBtn.addEventListener('click', function() {
+  if (!beadResult) return;
+  const { cols, rows, beadData } = beadResult;
+  // Render at higher resolution for export
+  const exportCellSize = 20;
+  const ew = cols * exportCellSize, eh = rows * exportCellSize;
+  exportCanvas.width = ew;
+  exportCanvas.height = eh;
+  const exCtx = exportCanvas.getContext('2d');
+  exCtx.imageSmoothingEnabled = false;
+
+  for (let y = 0; y < rows; y++) {
+    for (let x = 0; x < cols; x++) {
+      const color = beadData[y][x];
+      const px = x * exportCellSize, py = y * exportCellSize;
+
+      if (color.hex === 'transparent') {
+        exCtx.fillStyle = '#f0f0f0';
+        exCtx.fillRect(px, py, exportCellSize, exportCellSize);
+        exCtx.fillStyle = '#e0e0e0';
+        const h = exportCellSize/2;
+        exCtx.fillRect(px, py, h, h);
+        exCtx.fillRect(px+h, py+h, h, h);
+      } else {
+        exCtx.fillStyle = color.hex;
+        exCtx.fillRect(px, py, exportCellSize, exportCellSize);
+        // 3D bead effect
+        const grad = exCtx.createRadialGradient(
+          px + exportCellSize*0.35, py + exportCellSize*0.35, exportCellSize*0.05,
+          px + exportCellSize*0.5, py + exportCellSize*0.5, exportCellSize*0.7
+        );
+        grad.addColorStop(0, 'rgba(255,255,255,0.35)');
+        grad.addColorStop(0.5, 'rgba(0,0,0,0.05)');
+        grad.addColorStop(1, 'rgba(0,0,0,0.2)');
+        exCtx.fillStyle = grad;
+        exCtx.fillRect(px, py, exportCellSize, exportCellSize);
+      }
+    }
+  }
+
+  // Draw grid lines
+  exCtx.strokeStyle = 'rgba(0,0,0,0.2)';
+  exCtx.lineWidth = 1;
+  for (let x = 0; x <= cols; x++) {
+    exCtx.beginPath();
+    exCtx.moveTo(x * exportCellSize, 0);
+    exCtx.lineTo(x * exportCellSize, eh);
+    exCtx.stroke();
+  }
+  for (let y = 0; y <= rows; y++) {
+    exCtx.beginPath();
+    exCtx.moveTo(0, y * exportCellSize);
+    exCtx.lineTo(ew, y * exportCellSize);
+    exCtx.stroke();
+  }
+
+  exportModal.classList.add('active');
+});
+
+$('closeModal').addEventListener('click', function() {
+  exportModal.classList.remove('active');
+});
+
+$('downloadBtn').addEventListener('click', function() {
+  const link = document.createElement('a');
+  link.download = 'perler-pattern.png';
+  link.href = exportCanvas.toDataURL('image/png');
+  link.click();
+});
+
+exportModal.addEventListener('click', function(e) {
+  if (e.target === exportModal) exportModal.classList.remove('active');
+});
+
+// ── Keyboard shortcut ──
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') exportModal.classList.remove('active');
+});
+</script>
+</body>
+</html>
